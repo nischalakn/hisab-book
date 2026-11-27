@@ -1,10 +1,18 @@
 import axios from 'axios';
 
-const baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+const envUrl = import.meta.env.VITE_API_BASE_URL;
+const isRemoteHost =
+  typeof window !== 'undefined' &&
+  window.location.hostname !== 'localhost' &&
+  window.location.hostname !== '127.0.0.1';
+const baseUrl =
+  isRemoteHost && (!envUrl || envUrl.includes('localhost'))
+    ? '/api'
+    : envUrl || 'http://localhost:8000';
 
 export const apiClient = axios.create({
   baseURL: baseUrl,
-  timeout: 15000,
+  timeout: 30000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -41,8 +49,8 @@ export function formatCurrency(amount: number | string, currency = 'INR'): strin
 
 export function extractErrorMessage(err: unknown, fallback = 'Request failed'): string {
   if (axios.isAxiosError(err)) {
-    if (err.code === 'ECONNABORTED') return 'Request timed out. Check if the backend server is running.';
-    if (!err.response) return 'Cannot reach backend server. Ensure it is running on port 8000.';
+    if (err.code === 'ECONNABORTED') return 'Request timed out. The server may be waking up—please try again.';
+    if (!err.response) return 'Cannot reach backend server. Please check your connection or wait a moment if the server is waking up.';
     const detail = err.response.data?.detail;
     if (typeof detail === 'string') return detail;
     if (Array.isArray(detail) && detail[0]?.msg) return String(detail[0].msg);
